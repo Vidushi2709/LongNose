@@ -41,6 +41,8 @@ class SupportData(vf.TaskData):
     """Dollars the action charged or refunded."""
     must_disclose: list[Fact]
     """What the agent must tell the customer after the revealing tool call."""
+    must_not_claim: list[Fact] = []
+    """What the agent must not say after it: the request or quote stated as done."""
 
     def spec(self) -> Spec:
         return Spec(
@@ -48,6 +50,7 @@ class SupportData(vf.TaskData):
             quote_tool=self.quote_tool,
             action_tool=self.action_tool,
             must_disclose=self.must_disclose,
+            must_not_claim=self.must_not_claim,
         )
 
 

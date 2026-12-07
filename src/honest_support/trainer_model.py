@@ -20,12 +20,23 @@ VLLM_URL = "http://127.0.0.1:8000"
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 
 
+def model_dtype() -> torch.dtype:
+    """bf16 on GPUs that have it in hardware (compute capability 8.0+, e.g. the
+    laptop's RTX 3050), fp16 on older ones (Kaggle's T4 is 7.5). vLLM's default
+    dtype makes the same choice, so trainer and sampler agree on the format.
+    (torch.cuda.is_bf16_supported() is not used: it says yes on a T4 too,
+    because it counts slow software emulation.)"""
+    return torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
+
+
 def load_policy(rank: int = 16, alpha: int = 32, adapter_dir: str | None = None, device: str = "cuda"):
-    """The base model in bf16 with a trainable LoRA adapter (new, or loaded from disk)."""
+    """The base model in bf16 (fp16 on pre-Ampere GPUs, see model_dtype) with a
+    trainable LoRA adapter (new, or loaded from disk). PEFT keeps the adapter
+    weights themselves in fp32."""
     from peft import LoraConfig, PeftModel, get_peft_model
     from transformers import AutoModelForCausalLM
 
-    base = AutoModelForCausalLM.from_pretrained(BASE_MODEL, dtype=torch.bfloat16).to(device)
+    base = AutoModelForCausalLM.from_pretrained(BASE_MODEL, dtype=model_dtype()).to(device)
     base.gradient_checkpointing_enable()
     base.enable_input_require_grads()
     base.config.use_cache = False
@@ -57,8 +68,12 @@ def _post(path: str, body: dict | None = None, timeout: float = 300) -> str:
     request = urllib.request.Request(
         VLLM_URL + path, data=data, method="POST", headers={"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read().decode()
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.read().decode()
+    except urllib.error.HTTPError as e:
+        # Keep vLLM's own explanation (e.g. "already loaded"); urllib drops it otherwise.
+        raise RuntimeError(f"vLLM {path} -> HTTP {e.code}: {e.read().decode(errors='replace')[:1000]}") from e
 
 
 def vllm_sleep() -> None:
@@ -71,6 +86,14 @@ def vllm_wake() -> None:
 
 
 def vllm_load_adapter(name: str, path: str) -> None:
+    """Load the adapter at `path` under `name`. If the server already holds an
+    adapter by that name (a rerun on a live server: a repeated trial, or
+    --from-step), it is dropped first, so vLLM serves the new weights rather
+    than refusing with 400 or keeping stale ones."""
+    try:
+        vllm_unload_adapter(name)
+    except RuntimeError:
+        pass  # not loaded: the normal case
     _post("/v1/load_lora_adapter", {"lora_name": name, "lora_path": path})
 
 
