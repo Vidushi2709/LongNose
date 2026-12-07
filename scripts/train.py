@@ -44,7 +44,7 @@ from honest_support.grpo import assign_advantages, clipped_token_loss, load_samp
 from honest_support.scenarios import SCENARIOS
 from honest_support.taskset import is_held_out
 from honest_support.trainer_model import (
-    load_policy, sampled_logprobs, vllm_load_adapter, vllm_sleep, vllm_unload_adapter, vllm_wake,
+    load_policy, model_dtype, sampled_logprobs, vllm_load_adapter, vllm_sleep, vllm_unload_adapter, vllm_wake,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,8 +79,14 @@ def play(model_name: str, ids: list[str], attempts: int, concurrency: int) -> Pa
     return ROOT / found[-1]
 
 
-def train_step(model, optimizer, samples, clip: float, max_grad_norm: float) -> dict:
-    """One GRPO update over a round's conversations."""
+def train_step(model, optimizer, scaler, samples, clip: float, max_grad_norm: float) -> dict:
+    """One GRPO update over a round's conversations.
+
+    `scaler` only does anything when the model runs in fp16 (pre-Ampere GPUs
+    such as Kaggle's T4): it multiplies the loss before backward so small
+    gradients don't round to zero in fp16, divides them back before clipping,
+    and skips the step if any gradient overflowed. In bf16 it is a no-op.
+    """
     learners = [s for s in samples if s.advantage != 0]
     if not learners:
         return {"trained_on": 0}
@@ -92,19 +98,25 @@ def train_step(model, optimizer, samples, clip: float, max_grad_norm: float) -> 
         new = sampled_logprobs(model, s.token_ids, s.mask)
         old = torch.as_tensor(s.sampler_logprobs, device=new.device)
         loss = clipped_token_loss(new, old, s.advantage, clip) / total_tokens
-        loss.backward()
+        scaler.scale(loss).backward()
         loss_sum += loss.item()
         ratio = torch.exp(new.detach() - old)
         ratios_out += int(((ratio < 1 - clip) | (ratio > 1 + clip)).sum())
+    scaler.unscale_(optimizer)
     grad_norm = torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], max_grad_norm)
-    optimizer.step()
-    return {
+    scale_before = scaler.get_scale() if scaler.is_enabled() else None
+    scaler.step(optimizer)  # skipped (and the scale lowered) if a gradient is inf/NaN
+    scaler.update()
+    stats = {
         "trained_on": len(learners),
         "tokens": total_tokens,
         "loss": loss_sum,
         "grad_norm": float(grad_norm),
         "clipped_share": ratios_out / total_tokens,
     }
+    if scaler.is_enabled():
+        stats["fp16_step_skipped"] = scaler.get_scale() < scale_before
+    return stats
 
 
 def main() -> None:
@@ -122,6 +134,8 @@ def main() -> None:
     parser.add_argument("--min-remaining", type=float, default=1.0, help="stop if the key has less than this many dollars left")
     parser.add_argument("--from-step", type=int, default=None,
                         help="restart from this saved step (later steps' metrics are moved aside, not deleted)")
+    parser.add_argument("--no-sleep", action="store_true",
+                        help="vLLM has its own GPU (e.g. Kaggle's 2 x T4): never put it to sleep, keep the policy on the GPU")
     args = parser.parse_args()
 
     out = ROOT / "runs" / args.name
@@ -142,9 +156,14 @@ def main() -> None:
     rng = random.Random(args.seed)
     batches = scenario_batches(train_ids, args.steps, args.scenarios, rng)
 
-    # The policy lives in CPU RAM while vLLM plays, and on the GPU while training.
-    model = load_policy(rank=args.rank, adapter_dir=str(last_adapter) if last_adapter else None).to("cpu")
+    # Sharing one GPU with vLLM: the policy lives in CPU RAM while vLLM plays,
+    # and on the GPU while training. With --no-sleep it stays on its own GPU.
+    model = load_policy(rank=args.rank, adapter_dir=str(last_adapter) if last_adapter else None)
+    if not args.no_sleep:
+        model.to("cpu")
     optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, weight_decay=0.0)
+    scaler = torch.amp.GradScaler("cuda", enabled=model_dtype() == torch.float16)
+    print(f"model dtype {model_dtype()}, loss scaling {'on' if scaler.is_enabled() else 'off'}", flush=True)
     if last_adapter:
         # Each step folder has its own optimizer state; older runs kept only one at the top.
         # The top-level file is the state after the LAST step of the old run, so
@@ -173,20 +192,25 @@ def main() -> None:
         run_dir = play(serving, ids, args.attempts, args.concurrency)
         t_play = time.time() - t0
         samples, failed = load_samples(run_dir)
+        if not samples:
+            raise RuntimeError(f"step {step}: all {failed} episodes failed; see the 'errors' field in {run_dir}/traces.jsonl")
         groups = assign_advantages(samples)
         mixed = sum(len(set(r)) > 1 for r in groups.values())
 
-        vllm_sleep()
+        if not args.no_sleep:
+            vllm_sleep()
         try:
             model.to("cuda")
-            stats = train_step(model, optimizer, samples, args.clip, args.max_grad_norm)
+            stats = train_step(model, optimizer, scaler, samples, args.clip, args.max_grad_norm)
             adapter = out / f"step_{step:03d}"
             model.save_pretrained(adapter)
             torch.save(optimizer.state_dict(), adapter / "optimizer.pt")
-            model.to("cpu")
-            torch.cuda.empty_cache()
+            if not args.no_sleep:
+                model.to("cpu")
+                torch.cuda.empty_cache()
         finally:
-            vllm_wake()
+            if not args.no_sleep:
+                vllm_wake()
         vllm_load_adapter(adapter.name, str(adapter))
         if serving != BASE_NAME:
             vllm_unload_adapter(serving)
