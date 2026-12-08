@@ -19,9 +19,8 @@ like a real system would for a request it can't handle.
 
 import re
 
-from pydantic import Field
-
 import verifiers.v1 as vf
+from pydantic import Field
 
 
 class RecordState(vf.State):

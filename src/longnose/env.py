@@ -12,10 +12,10 @@ traces.jsonl next to the rewards.
 
 from verifiers.v1.envs.user_sim import UserSimEnv
 
-from honest_support.usage import usage_metrics
+from longnose.usage import usage_metrics
 
 
-class HonestSupportEnv(UserSimEnv):
+class LongnoseEnv(UserSimEnv):
     async def finalize(self, task, episode):
         await super().finalize(task, episode)
         metrics = usage_metrics(episode.traces)

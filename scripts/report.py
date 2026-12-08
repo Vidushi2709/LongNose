@@ -6,10 +6,11 @@
 Only the agent's trace ("assistant") is scored, so rewards are averaged over
 agent traces only. (vf-run's own "mean reward" line also averages in the
 customer's trace, which has no reward, so it reads too low.) Usage numbers come
-from the per-call metrics that honest_support/usage.py records.
+from the per-call metrics that longnose/usage.py records.
 """
 
 import json
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -87,7 +88,7 @@ def main() -> None:
 
     print("\nAPI usage (total over the run | mean per episode):")
     for name, values in usage.items():
-        values = [v for v in values if v is not None and v == v]  # a local model has no price
+        values = [v for v in values if v is not None and not math.isnan(v)]  # a local model has no price
         if not values:
             print(f"  {name:28s} n/a")
             continue

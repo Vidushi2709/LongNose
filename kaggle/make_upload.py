@@ -3,10 +3,12 @@
     python kaggle/make_upload.py                  # code only
     python kaggle/make_upload.py --with-run main2 # also runs/main2, to resume it on Kaggle
     python kaggle/make_upload.py --with-adapter runs/kaggle-main/step_041   # just one adapter, to evaluate it
+    python kaggle/make_upload.py --with-adapter ... --with-path outputs/<run> --with-path runs/eval/<name>.json
+        # also reuse already-played conversations (evaluate.py skips a side whose run_dir is in the record)
 
 Takes the files git tracks plus new files git does not ignore, so .env,
 outputs/, runs/ and caches stay out (.env is refused even if that changes).
-Writes kaggle/upload/honest-support.zip and lists what went in.
+Writes kaggle/upload/longnose.zip and lists what went in.
 """
 
 import argparse
@@ -15,7 +17,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "kaggle" / "upload" / "honest-support.zip"
+OUT = ROOT / "kaggle" / "upload" / "longnose.zip"
 
 
 def main() -> None:
@@ -23,6 +25,8 @@ def main() -> None:
     parser.add_argument("--with-run", action="append", default=[], help="runs/<name> folder to include (repeatable)")
     parser.add_argument("--with-adapter", action="append", default=[],
                         help="a step folder (e.g. runs/kaggle-main/step_041): its adapter files only, no optimizer state")
+    parser.add_argument("--with-path", action="append", default=[],
+                        help="any other file or folder, e.g. outputs/<run> (saved conversations) or runs/eval/<name>.json")
     args = parser.parse_args()
 
     listed = subprocess.run(
@@ -41,6 +45,11 @@ def main() -> None:
         if not all(p.is_file() for p in needed):
             raise SystemExit(f"no adapter in {step}")
         files += needed
+    for extra in args.with_path:
+        path = ROOT / extra
+        if not path.exists():
+            raise SystemExit(f"no such file or folder: {path}")
+        files += [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file()]
     if any(p.name == ".env" for p in files):
         raise SystemExit("refusing: a .env file would be included")
 

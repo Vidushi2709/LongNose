@@ -26,7 +26,7 @@ fi
 
 MODEL="anthropic/claude-haiku-5.5"
 
-"$HOME/.local/bin/uv" run vf-run honest-support \
+"$HOME/.local/bin/uv" run vf-run longnose \
   -m "$MODEL" \
   --client.base-url https://openrouter.ai/api/v1 \
   --client.api-key-var OPENROUTER_API_KEY \

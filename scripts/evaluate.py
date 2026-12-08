@@ -20,9 +20,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from honest_support.scenarios import SCENARIOS
-from honest_support.taskset import is_held_out
-from honest_support.trainer_model import vllm_load_adapter
+from trainer_model import vllm_load_adapter
+
+from longnose.scenarios import SCENARIOS
+from longnose.taskset import is_held_out
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE_NAME = "qwen3-0.6b"

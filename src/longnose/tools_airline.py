@@ -2,7 +2,7 @@
 
 import verifiers.v1 as vf
 
-from honest_support.tools import SupportTools
+from longnose.tools import SupportTools
 
 
 class AirlineTools(SupportTools):
@@ -35,5 +35,5 @@ class AirlineTools(SupportTools):
 
 
 if __name__ == "__main__":
-    # verifiers launches each conversation's tool server as `python -m honest_support.tools_airline`.
+    # verifiers launches each conversation's tool server as `python -m longnose.tools_airline`.
     AirlineTools.run()

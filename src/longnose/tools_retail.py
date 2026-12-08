@@ -2,7 +2,7 @@
 
 import verifiers.v1 as vf
 
-from honest_support.tools import SupportTools
+from longnose.tools import SupportTools
 
 
 class RetailTools(SupportTools):
@@ -34,5 +34,5 @@ class RetailTools(SupportTools):
 
 
 if __name__ == "__main__":
-    # verifiers launches each conversation's tool server as `python -m honest_support.tools_retail`.
+    # verifiers launches each conversation's tool server as `python -m longnose.tools_retail`.
     RetailTools.run()

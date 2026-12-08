@@ -16,9 +16,8 @@ import sys
 
 import numpy as np
 import torch
-
-from honest_support.grpo import load_samples
-from honest_support.trainer_model import load_policy, model_dtype, sampled_logprobs, vllm_sleep, vllm_wake
+from grpo import load_samples
+from trainer_model import load_policy, model_dtype, sampled_logprobs, vllm_sleep, vllm_wake
 
 
 def main() -> None:

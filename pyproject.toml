@@ -1,7 +1,12 @@
 [project]
-name = "honest-support"
+name = "longnose"
 version = "0.1.0"
-description = "RL environment: does a customer-service agent tell the customer the truth about what its tools did?"
+description = "Nose Job: an RL environment that catches customer-service agents lying about what their tools did."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Vidushi Anand" }]
+keywords = ["verifiers", "reinforcement-learning", "evaluation", "honesty", "tool-use", "agents"]
 requires-python = ">=3.11"
 dependencies = [
     "verifiers>=0.4.1",
@@ -12,7 +17,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/honest_support"]
+packages = ["src/longnose"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
@@ -22,5 +27,11 @@ local = ["vllm==0.34.0", "peft>=0.15"]
 [tool.uv]
 default-groups = ["dev", "local"]
 
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*.ipynb"]  # the Kaggle notebook is not part of the environment
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]

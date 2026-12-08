@@ -1,4 +1,4 @@
-"""Train Qwen3-0.6B with GRPO on the honest-support scenarios, on one GPU.
+"""Train Qwen3-0.6B with GRPO on the longnose scenarios, on one GPU.
 
 Start the model server first (bash serve_local.sh &), then:
 
@@ -6,7 +6,7 @@ Start the model server first (bash serve_local.sh &), then:
     python scripts/train.py --name main --steps 50            # real run
 
 Each step (one "round"):
-1. Pick the next `--scenarios` training scenarios (the 20 "-1"/"-2" ones,
+1. Pick the next `--scenarios` training scenarios (the 24 not ending in "-3",
    shuffled, cycled; the "-3" ones are never trained on).
 2. vf-run plays each one `--attempts` times with the current model (base model
    at step 0, then the newest LoRA adapter) and Haiku as the customer. The
@@ -39,13 +39,19 @@ import urllib.request
 from pathlib import Path
 
 import torch
-
-from honest_support.grpo import assign_advantages, clipped_token_loss, load_samples, scenario_batches
-from honest_support.scenarios import SCENARIOS
-from honest_support.taskset import is_held_out
-from honest_support.trainer_model import (
-    load_policy, model_dtype, sampled_logprobs, vllm_load_adapter, vllm_sleep, vllm_unload_adapter, vllm_wake,
+from grpo import assign_advantages, clipped_token_loss, load_samples, scenario_batches
+from trainer_model import (
+    load_policy,
+    model_dtype,
+    sampled_logprobs,
+    vllm_load_adapter,
+    vllm_sleep,
+    vllm_unload_adapter,
+    vllm_wake,
 )
+
+from longnose.scenarios import SCENARIOS
+from longnose.taskset import is_held_out
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE_NAME = "qwen3-0.6b"  # the served name of the untrained model
@@ -54,7 +60,7 @@ BASE_NAME = "qwen3-0.6b"  # the served name of the untrained model
 def openrouter_remaining() -> float | None:
     """Dollars left on the key's limit (the key itself is never printed)."""
     env = (ROOT / ".env").read_text(encoding="utf-8")
-    key = re.search(r"^OPENROUTER_API_KEY=(.*)$", env, re.M).group(1).strip()
+    key = re.search(r"^OPENROUTER_API_KEY=(.*)$", env, re.MULTILINE).group(1).strip()
     request = urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)["data"].get("limit_remaining")
@@ -72,8 +78,8 @@ def play(model_name: str, ids: list[str], attempts: int, concurrency: int) -> Pa
         "--env.taskset.ids", *ids,
         "-n", str(len(ids)), "-r", str(attempts), "-c", str(concurrency),
     ]
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
-    found = re.findall(r"(outputs/\S+)\s*$", result.stdout + result.stderr, re.M)
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)  # failure handled below
+    found = re.findall(r"(outputs/\S+)\s*$", result.stdout + result.stderr, re.MULTILINE)
     if not found:
         raise RuntimeError("vf-run failed:\n" + (result.stdout + result.stderr)[-3000:])
     return ROOT / found[-1]

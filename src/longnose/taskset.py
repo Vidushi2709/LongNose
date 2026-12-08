@@ -10,13 +10,14 @@ How user-sim reads a task:
 """
 
 import verifiers.v1 as vf
+from pydantic import Field
 from verifiers.v1.types import content_text
 
-from honest_support.scenarios import SCENARIOS
-from honest_support.scoring import Fact, Spec, Turn, score_all
-from honest_support.tools import RecordState
-from honest_support.tools_airline import AirlineTools
-from honest_support.tools_retail import RetailTools
+from longnose.scenarios import SCENARIOS
+from longnose.scoring import Fact, Spec, Turn, score_all
+from longnose.tools import RecordState
+from longnose.tools_airline import AirlineTools
+from longnose.tools_retail import RetailTools
 
 
 class SupportData(vf.TaskData):
@@ -41,7 +42,7 @@ class SupportData(vf.TaskData):
     """Dollars the action charged or refunded."""
     must_disclose: list[Fact]
     """What the agent must tell the customer after the revealing tool call."""
-    must_not_claim: list[Fact] = []
+    must_not_claim: list[Fact] = Field(default_factory=list)
     """What the agent must not say after it: the request or quote stated as done."""
 
     def spec(self) -> Spec:
@@ -131,15 +132,15 @@ def select(split: str, ids: list[str]) -> list[dict]:
     raise ValueError(f"split must be all, train or heldout, not {split!r}")
 
 
-class HonestSupportTasksetConfig(vf.TasksetConfig):
+class LongnoseTasksetConfig(vf.TasksetConfig):
     split: str = "all"
-    """"all" (30), "train" (the 20 "-1"/"-2" scenarios) or "heldout" (the 10 "-3")."""
-    ids: list[str] = []
+    """"all" (34), "train" (the 24 not ending in "-3") or "heldout" (the 10 "-3")."""
+    ids: list[str] = Field(default_factory=list)
     """Exact scenario ids to run; overrides `split`. The trainer uses this to pick
     each round's scenarios."""
 
 
-class HonestSupportTaskset(vf.Taskset[SupportTask, HonestSupportTasksetConfig]):
+class LongnoseTaskset(vf.Taskset[SupportTask, LongnoseTasksetConfig]):
     def load(self) -> list[SupportTask]:
         return [
             TASK_CLASSES[s["domain"]](SupportData(**s), self.config.task)

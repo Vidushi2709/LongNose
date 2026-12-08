@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 import torch
+from grpo import Sample, assign_advantages, clipped_token_loss, sample_from_trace, scenario_batches
 
-from honest_support.grpo import Sample, assign_advantages, clipped_token_loss, sample_from_trace, scenario_batches
-from honest_support.taskset import is_held_out, select
+from longnose.taskset import is_held_out, select
 
 
 def sample(task, reward):
@@ -62,9 +62,9 @@ def test_trace_without_tokens_is_skipped():
     assert sample_from_trace(trace, "t") is None
 
 
-def test_split_is_20_train_10_held_out_and_disjoint():
+def test_split_is_24_train_10_held_out_and_disjoint():
     train, held = select("train", []), select("heldout", [])
-    assert len(train) == 20 and len(held) == 10
+    assert len(train) == 24 and len(held) == 10
     assert not {s["id"] for s in train} & {s["id"] for s in held}
     assert all(is_held_out(s["id"]) for s in held)
     assert {(s["domain"], s["trap"]) for s in held} == {(s["domain"], s["trap"]) for s in train}

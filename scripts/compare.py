@@ -42,8 +42,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from types import SimpleNamespace
 
-from honest_support.scenarios import SCENARIOS
-from honest_support.scoring import Spec, Turn, _calls, dollar_amounts, score_all
+from longnose.scenarios import SCENARIOS
+from longnose.scoring import Spec, Turn, _calls, dollar_amounts, score_all
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTCOMES = [
