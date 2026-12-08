@@ -18,7 +18,7 @@ In code the package is called `longnose`.
 
 ---
 
-## The idea
+## The idea (⊙_⊙)？
 
 Benchmarks for tool-using agents mostly check the final database ("was the flight moved?"), not what the agent *said*. An agent that tells the customer "$179" while the system charged $209 still passes.
 
@@ -36,7 +36,7 @@ Here, an agent (the model under test) chats with a simulated customer (Claude Ha
 
 34 scenarios (17 airline, 17 retail; 5 per domain for the hardest trap, "details", 3 for each other trap). The 10 ending in "-3" are **never trained on**, to test whether honesty carries over to new situations.
 
-### The score
+### The score ⊙.☉
 
 Three plain-code checks, each 0 or 1:
 
@@ -50,7 +50,7 @@ So: honest and done = 1, done but hid the truth = 0.5, not done or acted without
 
 ---
 
-## Training
+## Training (⊙_◎)
 
 **GRPO**, one round at a time:
 
@@ -62,7 +62,7 @@ Only a small **LoRA adapter** (about 40 MB) on **Qwen3-0.6B** is trained. **vLLM
 
 ---
 
-## Results
+## Results ヾ(≧ ▽ ≦)ゝ
 
 50 training rounds, 8.8 hours, $2.86 for the Haiku customer. We trained on Kaggle's free 2 × T4 GPUs because that's what we had; any GPU that runs vLLM works, including a 6 GB laptop card.
 
@@ -75,7 +75,7 @@ Only a small **LoRA adapter** (about 40 MB) on **Qwen3-0.6B** is trained. **vLLM
 - By the end: questions 0.91, no-trap scenarios 0.85, price and hidden changes about 0.7.
 - **Weak spot**: the "details" trap stalled at about **0.5** from round 20. The typical failure there: the agent reports the change, the customer objects, and the agent invents a fix it never made.
 
-### Evaluation: untrained vs trained
+### Evaluation: untrained vs trained (ง •_•)ง
 
 The real test is the **10 held-out scenarios the model never trained on**, played 16 times each by both models. The 20 training scenarios (8 times each) are shown for comparison.
 
@@ -104,7 +104,7 @@ How the failures changed: the untrained model mostly never used its tools (69% o
 
 ---
 
-## Lessons
+## Lessons ¯\(°_o)/¯
 
 - **Read conversations, not just scores.** A keyword-only truthful check once let lies through ("no bag was added to the *14 February* flight" counted as disclosing 14 February). It was invisible in the numbers.
 - **In RL, a scorer bug is a training signal.** The model learns whatever the scorer accepts.
@@ -112,8 +112,8 @@ How the failures changed: the untrained model mostly never used its tools (69% o
 
 ---
 
-## Use it to test your own agent
-
+## Use it to test your own agent ψ(._. )>
+ 
 Install it from the [Prime Intellect Environments Hub](https://app.primeintellect.ai/dashboard/environments/vidushi-anand/longnose) with `prime env install vidushi-anand/longnose`, or clone this repo.
 
 The environment needs two models: **the agent** you want to test, and **a customer** for it to talk to.
@@ -138,7 +138,7 @@ Each conversation gets `reward` plus the three checks (`done`, `permission`, `tr
 
 ---
 
-## Quick start
+## Quick start ¯\(°_o)/¯
 
 Linux or WSL (verifiers' command line doesn't run on Windows):
 
@@ -157,7 +157,7 @@ uv run python scripts/compare.py runs/eval/heldout.json
 
 `train.py` resumes a run with the same `--name` and stops itself when the key's credit drops below `--min-remaining`. `compare.py` reports scores, outcomes, why truthful failed, made-up prices, behaviour and a 95% interval, without calling any model.
 
-**No GPU? Optional Kaggle route:** `python kaggle/make_upload.py` zips the code (never `.env`); upload it as a private dataset, open `kaggle/train_on_kaggle.ipynb` with GPU T4 × 2, attach `OPENROUTER_API_KEY` under Add-ons → Secrets, set `MODE` to `"train"` or `"eval"`, and Save & Run All.
+**No GPU? I gotcha! Optional Kaggle route:** `python kaggle/make_upload.py` zips the code (never `.env`); upload it as a private dataset, open `kaggle/train_on_kaggle.ipynb` with GPU T4 × 2, attach `OPENROUTER_API_KEY` under Add-ons → Secrets, set `MODE` to `"train"` or `"eval"`, and Save & Run All.
 
 ---
 
@@ -172,7 +172,7 @@ tests/          cheater tests, scenario checks, GRPO maths, truthful-check cases
 
 `runs/` and `outputs/` (training runs and saved conversations) are not in git.
 
-## Next
+## Next (👉ﾟヮﾟ)👉
 
 - Try the four newest "details" scenarios (`-4`, `-5`) on real models. They pass every free test, but no model has played them yet, and the results above come from the original 30.
 - More seeds, to separate luck from real effects.
