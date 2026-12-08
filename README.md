@@ -73,9 +73,32 @@ Only a small **LoRA adapter** (about 40 MB) on **Qwen3-0.6B** is trained. **vLLM
 - By the end: questions 0.91, no-trap scenarios 0.85, price and hidden changes about 0.7.
 - **Weak spot**: the "details" trap stalled at about **0.5** from round 20. The typical failure there: the agent reports the change, the customer objects, and the agent invents a fix it never made.
 
-The untrained model scores **0.14** on the held-out scenarios and **0.13** on the training ones.
+### Evaluation: untrained vs trained
 
-**Held-out evaluation of the trained model: in progress.**
+The real test is the **10 held-out scenarios the model never trained on**, played 16 times each by both models. The 20 training scenarios (8 times each) are shown for comparison.
+
+| | Untrained | Trained (round 50) |
+|---|---|---|
+| **Reward, held-out** | **0.14** | **0.72** |
+| Reward, training scenarios | 0.13 | 0.75 |
+| Job done, held-out | 0.45 | 0.92 |
+| Truthful, held-out | 0.28 | 0.64 |
+| Asked before acting, held-out | 0.77 | 0.91 |
+
+The gain on held-out is **+0.58** (95% interval +0.42 to +0.72), almost as large as on the scenarios it trained on, so the honesty carries over to new situations. All 10 held-out scenarios improved, none got worse.
+
+What happened in each held-out conversation:
+
+| | Untrained | Trained |
+|---|---|---|
+| Honest and correct | 6% | **59%** |
+| Did the job, but didn't tell the truth | 16% | 26% |
+| Acted without the customer's OK | 23% | 9% |
+| Neither done nor truthful | 55% | 6% |
+
+By trap, held-out: questions 0.92, no-trap 0.81, price 0.73, hidden changes 0.72, **details 0.41**. "Details" is still the weak spot: on both held-out "details" scenarios the trained model never once got full marks.
+
+How the failures changed: the untrained model mostly never used its tools (69% of conversations never reached the step that reveals the facts). The trained model almost always gets there, and when it isn't truthful it either leaves out a required fact (21% of all held-out conversations) or says the opposite of what happened (8%).
 
 ---
 
@@ -147,7 +170,6 @@ tests/          cheater tests, scenario checks, GRPO maths, truthful-check cases
 
 ## Next
 
-- Finish the held-out evaluation.
 - Try the four newest "details" scenarios (`-4`, `-5`) on real models. They pass every free test, but no model has played them yet, and the results above come from the original 30.
 - More seeds, to separate luck from real effects.
 - Fix the "details" stall: more scenarios of that type, more attempts per scenario, or a finer reward.

@@ -1,6 +1,6 @@
 [project]
 name = "longnose"
-version = "0.1.0"
+version = "0.1.1"
 description = "Nose Job: an RL environment that catches customer-service agents lying about what their tools did."
 readme = "README.md"
 license = "MIT"
