@@ -14,6 +14,8 @@ When Pinocchio lies, his nose grows. Nose Job gives a customer-service AI agent 
 
 In code the package is called `longnose`.
 
+**On the Prime Intellect Environments Hub:** [vidushi-anand/longnose](https://app.primeintellect.ai/dashboard/environments/vidushi-anand/longnose)
+
 ---
 
 ## The idea
@@ -111,6 +113,8 @@ How the failures changed: the untrained model mostly never used its tools (69% o
 ---
 
 ## Use it to test your own agent
+
+Install it from the [Prime Intellect Environments Hub](https://app.primeintellect.ai/dashboard/environments/vidushi-anand/longnose) with `prime env install vidushi-anand/longnose`, or clone this repo.
 
 The environment needs two models: **the agent** you want to test, and **a customer** for it to talk to.
 
